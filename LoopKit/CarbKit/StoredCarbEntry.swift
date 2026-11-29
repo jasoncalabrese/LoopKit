@@ -65,6 +65,10 @@ public struct StoredCarbEntry: CarbEntry, Equatable {
 }
 
 extension StoredCarbEntry {
+    public var countedQuantity: HKQuantity { RescueCarbTag.counted(quantity, foodType: foodType) }
+}
+
+extension StoredCarbEntry {
     init(managedObject: CachedCarbObject) {
         self.init(
             startDate: managedObject.startDate,
