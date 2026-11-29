@@ -41,7 +41,9 @@ struct MockPumpManagerSettingsView: View {
     var body: some View {
         List {
             statusSection
-            
+
+            followSection
+
             activitySection
             
             configurationSection
@@ -55,6 +57,60 @@ struct MockPumpManagerSettingsView: View {
     }
     
     @ViewBuilder
+    /// "Follow Nightscout" (custom)
+    @State private var followMessage: String?
+
+    private var followSection: some View {
+        Section(footer: Text("Uses the Nightscout remote CGM's site: that Loop's temp basals, boluses, Afrezza and carbs from the last day come to this phone, so IOB, COB and the forecast follow it. Boluses and carbs entered here are added on top, to try what-ifs; Start Over removes them and reloads the followed Loop's. Temp basals come only from the followed Loop; turn off closed loop.")) {
+            Toggle("Follow Nightscout", isOn: Binding(
+                get: { viewModel.pumpManager.state.followsNightscout },
+                set: { isOn in
+                    viewModel.pumpManager.state.followsNightscout = isOn
+                    if isOn {
+                        syncNow()
+                    }
+                }
+            ))
+            if viewModel.pumpManager.state.followsNightscout {
+                if let status = followMessage ?? viewModel.pumpManager.followStatus {
+                    Text(status)
+                        .font(.footnote)
+                        .foregroundColor(.secondary)
+                }
+                Toggle("Keep Running in Background", isOn: Binding(
+                    get: { viewModel.pumpManager.state.keepsRunningWhileFollowing },
+                    set: { viewModel.pumpManager.state.keepsRunningWhileFollowing = $0 }
+                ))
+                Text("Plays silent audio so iOS doesn't pause the app, and the followed Loop's data keeps coming. Uses battery; turn it off to save it.")
+                    .font(.footnote)
+                    .foregroundColor(.secondary)
+                Toggle("Wake on Dexcom Sensor", isOn: Binding(
+                    get: { viewModel.pumpManager.state.wakesOnSensor },
+                    set: { viewModel.pumpManager.state.wakesOnSensor = $0 }
+                ))
+                Text("Wakes Loop each time this phone's Dexcom app connects to its sensor, about every 5 minutes, to read Nightscout. Lighter than silent audio. It only listens, so it never touches a sensor it isn't paired with.")
+                    .font(.footnote)
+                    .foregroundColor(.secondary)
+                Button("Sync Now", action: syncNow)
+                Button("Start Over") {
+                    followMessage = "Removing this phone's doses and carbs from the last day, then reloading…"
+                    NotificationCenter.default.post(name: NightscoutFollower.startOverNotification, object: viewModel.pumpManager)
+                }
+                .foregroundColor(.red)
+            }
+        }
+    }
+
+    private func syncNow() {
+        followMessage = "Syncing…"
+        NotificationCenter.default.post(name: NightscoutFollower.syncNowNotification, object: viewModel.pumpManager)
+        viewModel.pumpManager.ensureCurrentPumpData { _ in
+            DispatchQueue.main.async {
+                followMessage = nil
+            }
+        }
+    }
+
     private var statusSection: some View {
         Section {
             VStack(spacing: 8) {

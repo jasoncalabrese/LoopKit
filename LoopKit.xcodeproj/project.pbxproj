@@ -748,6 +748,7 @@
 		C1614F062AAFC36200F636E5 /* CgmEvent.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1893D3D2AACD640001947A2 /* CgmEvent.swift */; };
 		C164A56022F14C73000E3FA5 /* UnfinalizedDose.swift in Sources */ = {isa = PBXBuildFile; fileRef = C164A55F22F14C73000E3FA5 /* UnfinalizedDose.swift */; };
 		C164A56422F21081000E3FA5 /* MockPumpManagerState.swift in Sources */ = {isa = PBXBuildFile; fileRef = C164A56322F21081000E3FA5 /* MockPumpManagerState.swift */; };
+		EE0E5C012F0A000000000302 /* NightscoutFollower.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE0E5C012F0A000000000301 /* NightscoutFollower.swift */; };
 		C168CA7A280DD00F002BD2A7 /* Model.xcdatamodeld in Sources */ = {isa = PBXBuildFile; fileRef = C168CA77280DD00F002BD2A7 /* Model.xcdatamodeld */; };
 		C16BC0B52A5FA9D200BDC713 /* DoseMath.swift in Sources */ = {isa = PBXBuildFile; fileRef = C16BC0B42A5FA9D200BDC713 /* DoseMath.swift */; };
 		C16BC0B72A5FAB6F00BDC713 /* DoseMathTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C16BC0B62A5FAB6E00BDC713 /* DoseMathTests.swift */; };
@@ -1707,6 +1708,7 @@
 		C15E994529C6790A004AB926 /* LocalizedString.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalizedString.swift; sourceTree = "<group>"; };
 		C164A55F22F14C73000E3FA5 /* UnfinalizedDose.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnfinalizedDose.swift; sourceTree = "<group>"; };
 		C164A56322F21081000E3FA5 /* MockPumpManagerState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockPumpManagerState.swift; sourceTree = "<group>"; };
+		EE0E5C012F0A000000000301 /* NightscoutFollower.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NightscoutFollower.swift; sourceTree = "<group>"; };
 		C168CA78280DD00F002BD2A7 /* Model.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = Model.xcdatamodel; sourceTree = "<group>"; };
 		C168CA79280DD00F002BD2A7 /* Modelv4.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = Modelv4.xcdatamodel; sourceTree = "<group>"; };
 		C16BC0B42A5FA9D200BDC713 /* DoseMath.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DoseMath.swift; sourceTree = "<group>"; };
@@ -2861,6 +2863,7 @@
 				89D2047421CC7BD7001238CC /* MockKit.h */,
 				89AB9EC621A4774500351324 /* MockPumpManager.swift */,
 				C164A56322F21081000E3FA5 /* MockPumpManagerState.swift */,
+				EE0E5C012F0A000000000301 /* NightscoutFollower.swift */,
 				A9498D8C23386CD700DAA9B9 /* MockService.swift */,
 				C164A55F22F14C73000E3FA5 /* UnfinalizedDose.swift */,
 				C15E994529C6790A004AB926 /* LocalizedString.swift */,
@@ -4421,6 +4424,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				C164A56422F21081000E3FA5 /* MockPumpManagerState.swift in Sources */,
+				EE0E5C012F0A000000000302 /* NightscoutFollower.swift in Sources */,
 				C18733BD29B94A3700519CDF /* TimeInterval.swift in Sources */,
 				C164A56022F14C73000E3FA5 /* UnfinalizedDose.swift in Sources */,
 				89D204A921CC7C8F001238CC /* MockPumpManager.swift in Sources */,

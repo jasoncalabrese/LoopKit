@@ -153,6 +153,13 @@ public struct MockPumpManagerState: Equatable {
     public var occlusionDetected: Bool = false
     public var pumpErrorDetected: Bool = false
     public var deliveryIsUncertain: Bool = false
+    /// "Follow Nightscout" (custom): report the Nightscout remote CGM site's insulin as this pump's
+    /// history; the simulator doesn't deliver
+    public var followsNightscout = false
+    /// While following, silent audio keeps the app running in the background (custom); costs battery
+    public var keepsRunningWhileFollowing = true
+    /// While following, wake on this phone's Dexcom app connecting to its sensor (custom)
+    public var wakesOnSensor = false
 
     public var unfinalizedBolus: UnfinalizedDose?
     public var unfinalizedTempBasal: UnfinalizedDose?
@@ -259,6 +266,9 @@ extension MockPumpManagerState: RawRepresentable {
         self.tempBasalShouldCrash = rawValue["tempBasalShouldCrash"] as? Bool ?? false
         self.deliveryCommandsShouldTriggerUncertainDelivery = rawValue["deliveryCommandsShouldTriggerUncertainDelivery"] as? Bool ?? false
         self.replacePumpComponent = rawValue["replacePumpComponent"] as? Bool ?? false
+        self.followsNightscout = rawValue["followsNightscout"] as? Bool ?? false
+        self.keepsRunningWhileFollowing = rawValue["keepsRunningWhileFollowing"] as? Bool ?? true
+        self.wakesOnSensor = rawValue["wakesOnSensor"] as? Bool ?? false
         self.maximumBolus = rawValue["maximumBolus"] as? Double ?? 25.0
         self.maximumBasalRatePerHour = rawValue["maximumBasalRatePerHour"] as? Double ?? 5.0
         self.pumpBatteryChargeRemaining = rawValue["pumpBatteryChargeRemaining"] as? Double ?? nil
@@ -326,6 +336,15 @@ extension MockPumpManagerState: RawRepresentable {
         ]
 
         raw["basalRateSchedule"] = basalRateSchedule?.rawValue
+        if followsNightscout {
+            raw["followsNightscout"] = true
+        }
+        if !keepsRunningWhileFollowing {
+            raw["keepsRunningWhileFollowing"] = false
+        }
+        if wakesOnSensor {
+            raw["wakesOnSensor"] = true
+        }
         raw["suspendState"] = suspendState.rawValue
 
         if tempBasalEnactmentShouldError {

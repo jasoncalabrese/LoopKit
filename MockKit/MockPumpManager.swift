@@ -21,6 +21,7 @@ public enum MockPumpManagerError: LocalizedError {
     case bolusInProgress
     case missingSettings
     case pumpError
+    case followingNightscout
     
 
     public var failureReason: String? {
@@ -35,6 +36,8 @@ public enum MockPumpManagerError: LocalizedError {
             return "Missing Settings"
         case .pumpError:
             return "Pump is in an error state"
+        case .followingNightscout:
+            return "Following Nightscout; the simulator only gives boluses"
         }
     }
 }
@@ -271,6 +274,7 @@ public final class MockPumpManager: TestingPumpManager {
             guard newValue != oldValue else {
                 return
             }
+            updateKeepAlive()
 
             let oldStatus = status(for: oldValue)
             let newStatus = status(for: newValue)
@@ -336,6 +340,17 @@ public final class MockPumpManager: TestingPumpManager {
         } else {
             self.state = MockPumpManagerState(reservoirUnitsRemaining: MockPumpManager.pumpReservoirCapacity)
         }
+        updateKeepAlive()
+    }
+
+    /// Silent audio and/or sensor wake-ups while following, per their switches (custom)
+    private func updateKeepAlive() {
+        FollowKeepAlive.shared.setRunning(state.followsNightscout && state.keepsRunningWhileFollowing)
+        SensorWakeUp.shared.setRunning(state.followsNightscout && state.wakesOnSensor) { [weak self] in
+            guard let self else { return }
+            // Same as a pump's BLE heartbeat: Loop reads the CGM (Nightscout) and loops
+            self.delegate.notify { $0?.pumpManagerBLEHeartbeatDidFire(self) }
+        }
     }
 
     public var rawState: RawStateValue {
@@ -372,6 +387,17 @@ public final class MockPumpManager: TestingPumpManager {
     }
 
     public func ensureCurrentPumpData(completion: ((Date?) -> Void)?) {
+        if state.followsNightscout {
+            // Read the followed Loop's recent insulin first, then store it with the simulator's own
+            followNightscout {
+                self.storeCurrentPumpData(completion: completion)
+            }
+            return
+        }
+        storeCurrentPumpData(completion: completion)
+    }
+
+    private func storeCurrentPumpData(completion: ((Date?) -> Void)?) {
         // Change this to artificially increase the delay fetching the current pump data
         let fetchDelay = 0
         DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(fetchDelay)) {
@@ -396,9 +422,39 @@ public final class MockPumpManager: TestingPumpManager {
         }
     }
 
+    /// The followed Loop's recent (mutable) doses, stored with every write so a bolus from this
+    /// phone doesn't drop them between reads
+    private var followedRecentEvents: [NewPumpEvent] = []
+
+    /// "Follow Nightscout" (custom): what the last read found, for the settings screen
+    public private(set) var followStatus: String?
+
+    /// "Follow Nightscout" (custom): reads the followed Loop's recent temp basals and boluses,
+    /// which are stored as this pump's history alongside the simulator's own boluses. The app
+    /// syncs the settled ones (see NightscoutFollower).
+    private func followNightscout(completion: @escaping () -> Void) {
+        let now = Date()
+        NightscoutFollower.fetchTreatments(since: now.addingTimeInterval(-NightscoutFollower.mutableWindow)) { result in
+            switch result {
+            case .failure(let error):
+                self.followStatus = "\(Self.statusTime(now)): \(error.localizedDescription)"
+                self.logDeviceComms(.error, message: "Follow Nightscout: \(error.localizedDescription)")
+            case .success(let treatments):
+                self.followedRecentEvents = NightscoutFollower.recentPumpEvents(from: treatments, now: now)
+                self.followStatus = "Read \(Self.statusTime(now)): \(self.followedRecentEvents.count) doses in the last \(Int(NightscoutFollower.mutableWindow / 60)) min"
+                self.logDeviceComms(.receive, message: "Follow Nightscout: \(self.followedRecentEvents.count) recent doses")
+            }
+            completion()
+        }
+    }
+
+    private static func statusTime(_ date: Date) -> String {
+        DateFormatter.localizedString(from: date, dateStyle: .none, timeStyle: .short)
+    }
+
     private func storePumpEvents(completion: @escaping (_ error: Error?) -> Void) {
         state.finalizeFinishedDoses()
-        let pendingPumpEvents = state.pumpEventsToStore
+        let pendingPumpEvents = state.pumpEventsToStore + (state.followsNightscout ? followedRecentEvents : [])
         delegate.notify { (delegate) in
             delegate?.pumpManager(self, hasNewPumpEvents: pendingPumpEvents, lastReconciliation: self.lastSync, replacePendingEvents: true) { error in
                 if error == nil {
@@ -411,6 +467,11 @@ public final class MockPumpManager: TestingPumpManager {
 
     public func enactTempBasal(unitsPerHour: Double, for duration: TimeInterval, completion: @escaping (PumpManagerError?) -> Void) {
         logDeviceComms(.send, message: "Temp Basal \(unitsPerHour) U/hr Duration:\(duration.hours)")
+
+        guard !state.followsNightscout else {
+            completion(.deviceState(MockPumpManagerError.followingNightscout))
+            return
+        }
 
         if state.tempBasalShouldCrash {
             fatalError("Crashing intentionally on temp basal")
@@ -549,6 +610,11 @@ public final class MockPumpManager: TestingPumpManager {
 
     public func suspendDelivery(completion: @escaping (Error?) -> Void) {
         logDeviceComms(.send, message: "Suspend")
+
+        guard !state.followsNightscout else {
+            completion(PumpManagerError.deviceState(MockPumpManagerError.followingNightscout))
+            return
+        }
             
         if self.state.deliverySuspensionShouldError {
             let error = PumpManagerError.communication(MockPumpManagerError.communicationFailure)
@@ -575,6 +641,11 @@ public final class MockPumpManager: TestingPumpManager {
 
     public func resumeDelivery(completion: @escaping (Error?) -> Void) {
         logDeviceComms(.send, message: "Resume")
+
+        guard !state.followsNightscout else {
+            completion(PumpManagerError.deviceState(MockPumpManagerError.followingNightscout))
+            return
+        }
 
         if self.state.deliveryResumptionShouldError {
             let error = PumpManagerError.communication(MockPumpManagerError.communicationFailure)
