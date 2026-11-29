@@ -251,7 +251,7 @@ extension CarbEntry {
         let value: Double
 
         if time >= 0 {
-            value = absorptionModel.unabsorbedCarbs(of: quantity.doubleValue(for: HKUnit.gram()), atTime: time - delay, absorptionTime: absorptionTime ?? defaultAbsorptionTime)
+            value = absorptionModel.unabsorbedCarbs(of: countedQuantity.doubleValue(for: HKUnit.gram()), atTime: time - delay, absorptionTime: absorptionTime ?? defaultAbsorptionTime)
         } else {
             value = 0
         }
@@ -269,7 +269,7 @@ extension CarbEntry {
         let time = date.timeIntervalSince(startDate)
 
         return absorptionModel.absorbedCarbs(
-            of: quantity.doubleValue(for: .gram()),
+            of: countedQuantity.doubleValue(for: .gram()),
             atTime: time - delay,
             absorptionTime: absorptionTime
         )
@@ -290,7 +290,7 @@ extension CarbEntry {
     fileprivate func estimatedAbsorptionTime(forAbsorbedCarbs carbs: Double, at date: Date, absorptionModel: CarbAbsorptionComputable) -> TimeInterval {
         let time = date.timeIntervalSince(startDate)
 
-        return max(time, absorptionModel.absorptionTime(forPercentAbsorption: carbs / quantity.doubleValue(for: .gram()), atTime: time))
+        return max(time, absorptionModel.absorptionTime(forPercentAbsorption: carbs / countedQuantity.doubleValue(for: .gram()), atTime: time))
     }
 }
 
@@ -427,7 +427,7 @@ extension Collection where Element: CarbEntry {
         var totalGrams: Double = 0
 
         for entry in self {
-            totalGrams += entry.quantity.doubleValue(for: unit)
+            totalGrams += entry.countedQuantity.doubleValue(for: unit)
 
             if entry.startDate < startDate {
                 startDate = entry.startDate
@@ -716,7 +716,7 @@ fileprivate class CarbStatusBuilder<T: CarbEntry> {
         self.absorptionModel = absorptionModel
         self.adaptiveAbsorptionRateEnabled = adaptiveAbsorptionRateEnabled
         self.adaptiveRateStandbyIntervalFraction = adaptiveRateStandbyIntervalFraction
-        self.entryGrams = entry.quantity.doubleValue(for: carbUnit)
+        self.entryGrams = entry.countedQuantity.doubleValue(for: carbUnit)
         self.entryEffect = entryGrams * carbohydrateSensitivityFactor
         self.maxEndDate = entry.startDate.addingTimeInterval(maxAbsorptionTime + delay)
         self.lastEffectDate = min(
@@ -763,7 +763,7 @@ fileprivate class CarbStatusBuilder<T: CarbEntry> {
         let absorption = AbsorbedCarbValue(
             observed: HKQuantity(unit: carbUnit, doubleValue: observedGrams),
             clamped: HKQuantity(unit: carbUnit, doubleValue: clampedGrams),
-            total: entry.quantity,
+            total: entry.countedQuantity,
             remaining: HKQuantity(unit: carbUnit, doubleValue: entryGrams - clampedGrams),
             observedDate: observedAbsorptionDates,
             estimatedTimeRemaining: estimatedTimeRemaining,
