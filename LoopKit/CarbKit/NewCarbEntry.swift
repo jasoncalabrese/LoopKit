@@ -19,6 +19,8 @@ public struct NewCarbEntry: CarbEntry, Equatable, RawRepresentable {
     public let foodType: String?
     public let absorptionTime: TimeInterval?
 
+    public var countedQuantity: HKQuantity { RescueCarbTag.counted(quantity, foodType: foodType) }
+
     public init(date: Date = Date(), quantity: HKQuantity, startDate: Date, foodType: String?, absorptionTime: TimeInterval?) {
         self.date = date
         self.quantity = quantity

@@ -37,6 +37,10 @@ extension CarbStatus: CarbEntry {
     public var absorptionTime: TimeInterval? {
         return absorption?.estimatedDate.duration ?? entry.absorptionTime
     }
+
+    public var countedQuantity: HKQuantity {
+        return entry.countedQuantity
+    }
 }
 
 
@@ -72,7 +76,7 @@ extension CarbStatus {
 
         // Observed absorption
         // TODO: This creates an O(n^2) situation for COB timelines
-        let total = entry.quantity.doubleValue(for: unit)
+        let total = entry.countedQuantity.doubleValue(for: unit)
         return max(observedTimeline.filter({ $0.endDate <= date }).reduce(total) { (total, value) -> Double in
             return total - value.quantity.doubleValue(for: unit)
         }, 0)
